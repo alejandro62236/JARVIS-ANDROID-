@@ -1,0 +1,16 @@
+JARVIS PWA - paquete instalable
+
+CONTENIDO
+- server.py e index.html originales, con registro de PWA añadido.
+- manifest.webmanifest, sw.js e iconos.
+
+INSTALAR EN ANDROID (MISMA RED O EN EL PROPIO TELEFONO)
+1. Conserva tu .env actual; este ZIP no lo incluye.
+2. Copia los archivos del ZIP a ~/JARVIS, reemplazando server.py e index.html solo si quieres esta versión. Añade manifest.webmanifest, sw.js y la carpeta icons.
+3. En Termux ejecuta: cd ~/JARVIS && python server.py
+4. En Chrome abre http://127.0.0.1:5000
+5. Menú ⋮ > Instalar aplicación (si aparece) o Añadir a pantalla de inicio.
+
+IMPORTANTE
+Esto instala JARVIS como PWA, no genera un APK nativo. El servidor Flask debe permanecer ejecutándose y la API key permanece en .env local. Para abrir desde otro equipo en la misma Wi-Fi, usa la dirección IP local que muestra Flask y conserva ambos equipos en la misma red.
+La voz depende del soporte/permisos del navegador; no se garantiza escucha con pantalla apagada.

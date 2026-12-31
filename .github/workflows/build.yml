@@ -1,0 +1,26 @@
+name: Build APK
+on:
+  workflow_dispatch: {}
+  push:
+    branches: [main]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: gradle/actions/setup-gradle@v3
+        with: { gradle-version: 8.7 }
+      - name: Descargar modelo de voz en español (Vosk, Apache 2.0)
+        run: |
+          mkdir -p app/src/main/assets/model-es tmp
+          curl -fL -o modelo.zip https://alphacephei.com/vosk/models/vosk-model-small-es-0.42.zip
+          unzip -q modelo.zip -d tmp
+          cp -r tmp/*/. app/src/main/assets/model-es/
+          cat /proc/sys/kernel/random/uuid > app/src/main/assets/model-es/uuid
+      - run: gradle assembleDebug --no-daemon
+      - uses: actions/upload-artifact@v4
+        with:
+          name: jarvis-apk
+          path: app/build/outputs/apk/debug/app-debug.apk

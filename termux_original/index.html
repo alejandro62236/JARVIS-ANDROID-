@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#050b14">
+<title>J.A.R.V.I.S</title>
+<style>
+:root{color-scheme:dark;--cyan:#00dfff;--panel:#0b1827;--muted:#91a8bb}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:radial-gradient(circle at 50% 22%,#10283b 0,#050b14 48%,#02060b 100%);color:#e9faff;font-family:Arial,sans-serif;text-align:center;padding:22px 16px calc(28px + env(safe-area-inset-bottom))}
+header{padding-top:18px}
+h1{letter-spacing:8px;font-size:27px;color:var(--cyan);text-shadow:0 0 18px #00bde8;margin:12px 0 4px}
+#estado{color:var(--muted);font-size:12px;letter-spacing:3px}
+#orb{width:154px;height:154px;border:2px solid var(--cyan);border-radius:50%;margin:35px auto 25px;display:grid;place-items:center;font-size:55px;color:var(--cyan);box-shadow:0 0 18px #00dfff66,inset 0 0 22px #00dfff33;transition:.25s}
+#orb.escuchando{animation:pulso 1.5s infinite}
+#orb.pensando{box-shadow:0 0 30px #00dfff,inset 0 0 30px #00dfff77}
+@keyframes pulso{50%{transform:scale(1.06);box-shadow:0 0 38px #00dfff,inset 0 0 35px #00dfff77}}
+button{border:1px solid #00dfff88;border-radius:25px;padding:14px 20px;margin:7px;background:linear-gradient(135deg,#00dfff,#008db8);color:#00111a;font-weight:bold;font-size:15px}
+button.sec{background:#102438;color:#b9f6ff}
+#respuesta{white-space:pre-wrap;text-align:left;max-width:620px;margin:22px auto;padding:16px;border:1px solid #1b4960;border-radius:15px;background:#071421;min-height:72px;line-height:1.5}
+form{display:flex;gap:8px;max-width:620px;margin:0 auto}
+input{min-width:0;flex:1;padding:14px;border-radius:13px;border:1px solid #28546b;background:#071421;color:white;font-size:16px}
+form button{margin:0}
+.tools{max-width:620px;margin:18px auto;display:flex;flex-wrap:wrap;justify-content:center;gap:5px}
+small{color:var(--muted);display:block;margin-top:18px}
+@media(max-width:420px){#orb{width:135px;height:135px;margin:28px auto 20px}h1{font-size:23px}}
+</style>
+</head>
+<body>
+<header>
+<h1>J.A.R.V.I.S</h1>
+<div id="estado">SISTEMA EN LÍNEA</div>
+</header>
+<div id="orb">◉</div>
+<button id="vozBtn" onclick="alternarEscucha()">🎙 ACTIVAR VOZ</button>
+<div id="respuesta" role="status" aria-live="polite">A tus órdenes, jefe. Sistema preparado.</div>
+<form onsubmit="event.preventDefault();enviar();">
+<input id="mensaje" autocomplete="off" placeholder="Escribe tu mensaje..." aria-label="Mensaje">
+<button type="submit">ENVIAR</button>
+</form>
+<div class="tools">
+<button class="sec" onclick="comando('¿Qué hora es?')">HORA</button>
+<button class="sec" onclick="comando('¿Qué fecha es hoy?')">FECHA</button>
+<button class="sec" onclick="comando('Mis notas')">MIS NOTAS</button>
+<button class="sec" onclick="verificar()">ESTADO</button>
+</div>
+<small>La escucha por voz requiere que esta página permanezca abierta y que el navegador tenga permiso de micrófono.</small>
+
+<script>
+let reconocimiento=null, escuchando=false, ocupado=false, esperandoComando=false, reinicio=null;
+const respuesta=document.getElementById("respuesta");
+const orb=document.getElementById("orb");
+const vozBtn=document.getElementById("vozBtn");
+
+function mostrar(texto){respuesta.textContent=texto;}
+function hablar(texto){
+  if(!("speechSynthesis" in window)){mostrar(texto);ocupado=false;return;}
+  speechSynthesis.cancel();
+  ocupado=true; orb.classList.add("pensando");
+  const voz=new SpeechSynthesisUtterance(texto);
+  voz.lang="es-MX"; voz.rate=.96; voz.pitch=.88;
+  const voces=speechSynthesis.getVoices();
+  const esp=voces.find(v=>v.lang && v.lang.toLowerCase().startsWith("es-mx")) ||
+            voces.find(v=>v.lang && v.lang.toLowerCase().startsWith("es"));
+  if(esp) voz.voice=esp;
+  voz.onend=()=>{ocupado=false;orb.classList.remove("pensando");if(escuchando) programarEscucha(650);};
+  voz.onerror=()=>{ocupado=false;orb.classList.remove("pensando");if(escuchando) programarEscucha(650);};
+  speechSynthesis.speak(voz);
+}
+function crearReconocimiento(){
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR)return null;
+  const r=new SR(); r.lang="es-MX"; r.continuous=false; r.interimResults=false; r.maxAlternatives=1;
+  r.onresult=(e)=>{
+    const original=e.results[e.results.length-1][0].transcript.trim();
+    const match=original.match(/\b(?:hola\s+)?jarvis\b[\s,:-]*(.*)$/i);
+    if(match){
+      const orden=(match[1]||"").trim();
+      if(orden){document.getElementById("mensaje").value=orden;enviar();}
+      else{esperandoComando=true;hablar("A tus órdenes, jefe. ¿Qué necesita?");}
+      return;
+    }
+    if(esperandoComando){
+      esperandoComando=false;
+      document.getElementById("mensaje").value=original;
+      enviar();
+    }else{
+      mostrar("Te escuché: "+original+". Para activarme di «Hola JARVIS».");
+      if(escuchando) programarEscucha(500);
+    }
+  };
+  r.onerror=(e)=>{
+    if(e.error==="not-allowed"||e.error==="service-not-allowed"){
+      escuchando=false;vozBtn.textContent="🎙 ACTIVAR VOZ";orb.classList.remove("escuchando");
+      mostrar("El navegador no tiene permiso para usar el micrófono. Revisa el permiso de Chrome.");
+    } else if(e.error!=="no-speech" && e.error!=="aborted"){
+      mostrar("No pude reconocer la voz ("+e.error+"). Puedes escribir tu mensaje.");
+    }
+  };
+  r.onend=()=>{if(escuchando&&!ocupado)programarEscucha(500);};
+  return r;
+}
+function programarEscucha(ms){
+  clearTimeout(reinicio);
+  if(!escuchando||ocupado)return;
+  reinicio=setTimeout(iniciarEscucha,ms);
+}
+function iniciarEscucha(){
+  if(!escuchando||ocupado)return;
+  if(!reconocimiento)reconocimiento=crearReconocimiento();
+  if(!reconocimiento){escuchando=false;mostrar("Este navegador no ofrece reconocimiento de voz. Puedes escribir tus mensajes.");vozBtn.textContent="🎙 ACTIVAR VOZ";return;}
+  try{reconocimiento.start();}catch(e){/* El navegador puede indicar que ya está escuchando. */}
+}
+function alternarEscucha(){
+  if(escuchando){
+    escuchando=false;esperandoComando=false;clearTimeout(reinicio);
+    if(reconocimiento){try{reconocimiento.abort();}catch(e){}}
+    if("speechSynthesis" in window)speechSynthesis.cancel();
+    ocupado=false;orb.classList.remove("escuchando","pensando");
+    vozBtn.textContent="🎙 ACTIVAR VOZ";mostrar("Escucha desactivada.");return;
+  }
+  escuchando=true;vozBtn.textContent="■ DETENER VOZ";orb.classList.add("escuchando");
+  mostrar("Escucha activada. Di «Hola JARVIS» para llamarme.");
+  hablar("Sistema de voz activado, jefe. Diga Hola JARVIS.");
+}
+async function enviar(){
+  const campo=document.getElementById("mensaje");
+  const m=campo.value.trim();if(!m||ocupado)return;
+  campo.value="";mostrar("Procesando solicitud...");ocupado=true;orb.classList.add("pensando");
+  if(reconocimiento){try{reconocimiento.abort();}catch(e){}}
+  try{
+    const r=await fetch("/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({mensaje:m})});
+    const d=await r.json();
+    if(!r.ok)throw new Error(d.error||"Error del servidor");
+    const t=d.respuesta||"No recibí una respuesta.";
+    mostrar(t);ocupado=false;orb.classList.remove("pensando");hablar(t);
+  }catch(e){
+    ocupado=false;orb.classList.remove("pensando");
+    mostrar("No pude conectar con el servidor. Comprueba que Termux siga ejecutando server.py.");
+    if(escuchando)programarEscucha(700);
+  }
+}
+function comando(texto){document.getElementById("mensaje").value=texto;enviar();}
+async function verificar(){
+  try{const r=await fetch("/health");const d=await r.json();mostrar("JARVIS "+d.estado+". Modelo: "+d.modelo+".");}
+  catch(e){mostrar("No se pudo contactar con el servidor.");}
+}
+window.addEventListener("beforeunload",()=>{if(reconocimiento){try{reconocimiento.abort();}catch(e){}}});
+</script>
+</body>
+</html>

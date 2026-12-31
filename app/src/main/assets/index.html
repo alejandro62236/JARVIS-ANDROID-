@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#050b14">
+<title>J.A.R.V.I.S</title>
+<style>
+:root{color-scheme:dark;--cyan:#00dfff;--panel:#0b1827;--muted:#91a8bb}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:
+ linear-gradient(rgba(0,223,255,.04) 1px,transparent 1px) 0 0/100% 34px,
+ linear-gradient(90deg,rgba(0,223,255,.04) 1px,transparent 1px) 0 0/34px 100%,
+ radial-gradient(circle at 50% 22%,#10283b 0,#050b14 48%,#02060b 100%);
+ color:#e9faff;font-family:Arial,sans-serif;text-align:center;padding:14px 16px calc(28px + env(safe-area-inset-bottom))}
+header{padding-top:10px}
+h1{letter-spacing:8px;font-size:27px;color:var(--cyan);text-shadow:0 0 18px #00bde8;margin:12px 0 4px}
+#estado{color:var(--muted);font-size:12px;letter-spacing:3px}
+.hud{position:relative;width:190px;height:190px;margin:26px auto 22px}
+.hud i{position:absolute;inset:0;border-radius:50%;border:1px dashed #00dfff55;animation:gira 14s linear infinite}
+.hud i:nth-child(2){inset:-14px;border:1px solid #00dfff22;border-top-color:#00dfffaa;animation-duration:6s}
+.hud i:nth-child(3){inset:10px;border-style:dotted;animation-direction:reverse;animation-duration:9s}
+@keyframes gira{to{transform:rotate(360deg)}}
+#orb{position:absolute;inset:18px;border:2px solid var(--cyan);border-radius:50%;display:grid;place-items:center;font-size:55px;color:var(--cyan);box-shadow:0 0 18px #00dfff66,inset 0 0 22px #00dfff33;transition:.25s;background:#050b14cc}
+#orb.escuchando{animation:pulso 1.5s infinite}
+#orb.pensando{box-shadow:0 0 30px #00dfff,inset 0 0 30px #00dfff77}
+@keyframes pulso{50%{transform:scale(1.06);box-shadow:0 0 38px #00dfff,inset 0 0 35px #00dfff77}}
+button{border:1px solid #00dfff88;border-radius:25px;padding:14px 20px;margin:7px;background:linear-gradient(135deg,#00dfff,#008db8);color:#00111a;font-weight:bold;font-size:15px}
+button.sec{background:#102438;color:#b9f6ff}
+#respuesta{white-space:pre-wrap;text-align:left;max-width:620px;margin:22px auto;padding:16px;border:1px solid #1b4960;border-radius:15px;background:#071421;min-height:72px;line-height:1.5;box-shadow:0 0 14px #00dfff22}
+form{display:flex;gap:8px;max-width:620px;margin:0 auto}
+input{min-width:0;flex:1;padding:14px;border-radius:13px;border:1px solid #28546b;background:#071421;color:white;font-size:16px}
+form button{margin:0}
+.tools{max-width:620px;margin:18px auto;display:flex;flex-wrap:wrap;justify-content:center;gap:5px}
+small{color:var(--muted);display:block;margin-top:18px}
+#ajustes{position:fixed;inset:0;background:#02060bee;display:none;align-items:center;justify-content:center;padding:20px;z-index:5}
+#ajustes.abierto{display:flex}
+#ajustes .caja{width:100%;max-width:420px;background:var(--panel);border:1px solid #1b4960;border-radius:16px;padding:18px;text-align:left}
+#ajustes label{display:block;color:var(--muted);font-size:12px;letter-spacing:2px;margin:12px 0 6px}
+#ajustes input{width:100%}
+@media(max-width:420px){.hud{width:160px;height:160px}h1{font-size:23px}}
+</style>
+</head>
+<body>
+<header>
+<h1>J.A.R.V.I.S</h1>
+<div id="estado">SISTEMA EN LÍNEA</div>
+</header>
+<div class="hud"><i></i><i></i><i></i><div id="orb">◉</div></div>
+<button id="vozBtn" onclick="alternarVoz()">🎙 ACTIVAR VOZ</button>
+<div id="respuesta" role="status" aria-live="polite">A tus órdenes, jefe. Sistema preparado.</div>
+<form onsubmit="event.preventDefault();enviar();">
+<input id="mensaje" autocomplete="off" placeholder="Escribe tu mensaje..." aria-label="Mensaje">
+<button type="submit">ENVIAR</button>
+</form>
+<div class="tools">
+<button class="sec" onclick="comando('¿Qué hora es?')">HORA</button>
+<button class="sec" onclick="comando('¿Qué fecha es hoy?')">FECHA</button>
+<button class="sec" onclick="comando('Mis notas')">MIS NOTAS</button>
+<button class="sec" onclick="comando('¿Qué sabes de mí?')">MEMORIA</button>
+<button class="sec" onclick="verificar()">ESTADO</button>
+<button class="sec" onclick="abrirAjustes()">AJUSTES</button>
+</div>
+<small>Di «Hola JARVIS» con la voz activada. Ejemplos: «abre YouTube», «qué tengo mañana en mi agenda», «agenda dentista el lunes a las 5», «mándale un WhatsApp a mamá que ya voy», «redacta un correo a Juan», «qué correos nuevos tengo», «qué sabes de mí».</small>
+
+<div id="ajustes"><div class="caja">
+<b style="color:var(--cyan);letter-spacing:3px">AJUSTES</b>
+<label for="clave">API KEY DE OPENAI</label>
+<input id="clave" type="password" autocomplete="off" placeholder="sk-...">
+<label for="modelo">MODELO</label>
+<input id="modelo" autocomplete="off" placeholder="gpt-4o-mini">
+<label style="display:flex;gap:10px;align-items:center;letter-spacing:1px;text-transform:none;font-size:14px;margin-top:16px"><input id="memoria" type="checkbox" style="width:auto;flex:none"> Memoria automática: aprender datos míos al conversar</label>
+<label style="display:flex;gap:10px;align-items:center;letter-spacing:1px;text-transform:none;font-size:14px;margin-top:16px"><input id="cuidado" type="checkbox" style="width:auto;flex:none"> Cuidado: preguntarme cómo estoy y qué hacer</label>
+<select id="minutos" style="width:100%;padding:12px;border-radius:13px;border:1px solid #28546b;background:#071421;color:white;font-size:15px;margin-top:8px">
+<option value="30">Cada 30 minutos</option><option value="60">Cada hora</option><option value="120">Cada 2 horas</option></select>
+<button class="sec" style="margin:8px 0 0;width:100%" onclick="J&&J.probarCuidado();cerrarAjustes()">PROBAR CUIDADO AHORA</button>
+<label style="display:flex;gap:10px;align-items:center;letter-spacing:1px;text-transform:none;font-size:14px;margin-top:16px"><input id="vozIA" type="checkbox" style="width:auto;flex:none"> Voz tipo JARVIS (OpenAI, grave y serena)</label>
+<label style="display:flex;gap:10px;align-items:center;letter-spacing:1px;text-transform:none;font-size:14px;margin-top:16px"><input id="diagnostico" type="checkbox" style="width:auto;flex:none"> Modo diagnóstico: mostrar lo que oigo</label>
+<label for="correo">CORREO (GMAIL, SOLO LECTURA)</label>
+<input id="correo" type="email" autocomplete="off" placeholder="tucorreo@gmail.com">
+<input id="claveCorreo" type="password" autocomplete="off" placeholder="Contraseña de aplicación" style="margin-top:8px">
+<label>CONTACTOS Y CALENDARIO</label>
+<button class="sec" style="margin:0;width:100%" onclick="J&&J.pedirPermisos()">PERMISOS</button>
+<label>ABRIR APPS EN SEGUNDO PLANO</label>
+<button class="sec" style="margin:0;width:100%" onclick="J&&J.permisoSuperposicion()">PERMISO «MOSTRAR SOBRE OTRAS APPS»</button>
+<div style="display:flex;gap:8px;margin-top:16px">
+<button style="flex:1;margin:0" onclick="guardarAjustes()">GUARDAR</button>
+<button class="sec" style="flex:1;margin:0" onclick="cerrarAjustes()">CERRAR</button>
+</div></div></div>
+
+<script>
+const J=window.Android;
+const respuesta=document.getElementById("respuesta");
+const orb=document.getElementById("orb");
+const vozBtn=document.getElementById("vozBtn");
+
+function mostrar(t){respuesta.textContent=t;}
+function sinPuente(){if(!J){mostrar("Esta pantalla debe abrirse dentro de la app JARVIS para Android.");return true;}return false;}
+function pintarVoz(on){
+  vozBtn.textContent=on?"■ DETENER VOZ":"🎙 ACTIVAR VOZ";
+  orb.classList.toggle("escuchando",on);
+  if(!on)orb.classList.remove("pensando");
+}
+window.jarvis={evento(tipo,texto){
+  if(tipo==="respuesta"||tipo==="info"||tipo==="error"){mostrar(texto);}
+  else if(tipo==="estado"){
+    orb.classList.toggle("pensando",texto==="pensando"||texto==="hablando");
+  }else if(tipo==="escuchado"){
+    mostrar("Escuché: «"+texto+"»\nProcesando...");
+  }else if(tipo==="voz"){
+    pintarVoz(texto==="on");
+    mostrar(texto==="on"?"Escucha activada. Di «Hola JARVIS» para llamarme.":"Escucha desactivada.");
+  }
+}};
+function alternarVoz(){if(sinPuente())return;J.alternarVoz();}
+function enviar(){
+  const campo=document.getElementById("mensaje");
+  const m=campo.value.trim();if(!m||sinPuente())return;
+  campo.value="";J.enviar(m);
+}
+function comando(t){document.getElementById("mensaje").value=t;enviar();}
+function verificar(){
+  if(sinPuente())return;
+  const d=JSON.parse(J.estado());
+  mostrar("JARVIS "+d.estado+". Modelo: "+d.modelo+".\nAPI key: "+(d.apiKey?"configurada":"falta")+".\nVoz: "+(d.voz?"activa":"inactiva")+".\nMotor de voz: "+d.motor+".\nAbrir apps en segundo plano: "+(d.superposicion?"permiso concedido":"sin permiso")+".");
+}
+function abrirAjustes(){
+  if(sinPuente())return;
+  const a=JSON.parse(J.cargarAjustes());
+  document.getElementById("modelo").value=a.modelo;
+  document.getElementById("memoria").checked=!!a.memoria;
+  document.getElementById("cuidado").checked=!!a.cuidado;
+  document.getElementById("vozIA").checked=!!a.vozIA;
+  document.getElementById("diagnostico").checked=!!a.diagnostico;
+  const sel=document.getElementById("minutos");if([...sel.options].some(o=>+o.value===a.minutos))sel.value=a.minutos;
+  document.getElementById("correo").value=a.correo||"";
+  document.getElementById("claveCorreo").value="";
+
+  document.getElementById("claveCorreo").placeholder=a.tieneClaveCorreo?"•••••••• (ya configurada)":"Contraseña de aplicación";
+  document.getElementById("clave").value="";
+  document.getElementById("clave").placeholder=a.tieneClave?"•••••••• (ya configurada)":"sk-...";
+  document.getElementById("ajustes").classList.add("abierto");
+}
+function cerrarAjustes(){document.getElementById("ajustes").classList.remove("abierto");}
+function guardarAjustes(){
+  J.guardarAjustes(document.getElementById("clave").value,document.getElementById("modelo").value,document.getElementById("memoria").checked,document.getElementById("correo").value,document.getElementById("claveCorreo").value,document.getElementById("cuidado").checked,+document.getElementById("minutos").value,document.getElementById("vozIA").checked,document.getElementById("diagnostico").checked);
+  cerrarAjustes();mostrar("Ajustes guardados, jefe.");
+}
+if(J){try{pintarVoz(JSON.parse(J.estado()).voz);}catch(e){}}
+</script>
+</body>
+</html>

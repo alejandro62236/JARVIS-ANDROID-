@@ -1,0 +1,41 @@
+JARVIS - ACTUALIZACIÓN
+======================
+
+Incluye:
+- server.py: Flask + OpenAI + historial persistente SQLite.
+- index.html: interfaz renovada y voz con activación "Hola JARVIS".
+- Memoria: guarda hasta 80 mensajes recientes en jarvis.db.
+- Herramientas locales: hora, fecha, calculadora y notas.
+
+IMPORTANTE:
+- No incluye .env. Conserva tu archivo .env actual con OPENAI_API_KEY.
+- No compartas tu API key.
+- La escucha por voz funciona mientras la página está abierta y el navegador lo permite.
+  Android/Chrome puede suspender el micrófono en segundo plano o con la pantalla apagada.
+- La primera vez, concede permiso de micrófono al navegador.
+
+INSTALACIÓN EN TERMUX
+1. Detén el servidor actual con CTRL+C.
+2. Haz copia:
+   cd ~/JARVIS
+   cp server.py server.py.antes
+   cp index.html index.html.antes
+3. Copia los nuevos server.py e index.html a ~/JARVIS (reemplaza los anteriores).
+4. No reemplaces ni borres .env.
+5. Ejecuta:
+   cd ~/JARVIS
+   python server.py
+6. Abre Chrome en:
+   http://127.0.0.1:5000
+
+COMANDOS DE EJEMPLO
+- "¿Qué hora es?"
+- "¿Qué fecha es hoy?"
+- "Calcula 125 * 8"
+- "Guarda nota: revisar el Jetta el sábado"
+- "Mis notas"
+
+DEPENDENCIAS
+Se reutilizan Flask, python-dotenv y openai que ya tenías instalados.
+Si falta alguna:
+   pip install flask python-dotenv openai
